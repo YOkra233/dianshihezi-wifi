@@ -1,0 +1,40 @@
+# =====================================================================
+# 编译内核树 .config 必须包含的项（三处同步：.config / autoconf.h / auto.conf）
+# 缺任何一项都会导致 struct net_device 或 task_struct 布局与设备不符
+# =====================================================================
+
+# --- 决定 struct net_device 大小 ---
+CONFIG_WIRELESS_EXT=y          # 缺 -> 少 16 字节 (wireless_handlers + wireless_data)
+CONFIG_WEXT_PRIV=y
+CONFIG_SYSFS=y                 # 缺 -> 少 8 字节 (queues_kset)  ★ 2026-11-27 新发现
+CONFIG_KERNFS=y
+CONFIG_PROC_FS=y
+CONFIG_PROC_SYSCTL=y
+CONFIG_TMPFS=y
+CONFIG_CONFIGFS_FS=y
+CONFIG_DEBUG_FS=y
+
+# --- 决定 struct task_struct 大小 / current 语义 ---
+# CONFIG_THREAD_INFO_IN_TASK   # 设备是 =y，但本编译树 4.9 不支持，必须保持关闭
+                               # 代价：task_struct 少 8 字节，signal/sighand/pending 偏移偏 8
+                               # 影响：仅 flush_signals_thread() 里的 signal_pending()
+                               #       -> 已在驱动侧去掉该调用（见 01 号补丁）
+
+# --- 其它已验证必需项 ---
+CONFIG_CGROUP_BPF=y            # 影响 CGROUP_SUBSYS_COUNT
+CONFIG_SOCK_CGROUP_DATA=y
+CONFIG_CC_STACKPROTECTOR_NONE=y  # 否则 _tz 读 TLS 崩溃
+
+# =====================================================================
+# 校验方法（编译前）
+# =====================================================================
+# 三处都要有：
+#   .config                      CONFIG_SYSFS=y
+#   include/generated/autoconf.h #define CONFIG_SYSFS 1
+#   include/config/auto.conf     CONFIG_SYSFS=y
+#
+# 用 tools/regen_hdr.py 从 .config 机械生成后两者。
+#
+# 编译后校验：
+#   python tools/verify_ko.py <新编的.ko>
+#   必须 PASS，且 dev_addr offset = 0x320

@@ -1,0 +1,41 @@
+--- a/driver/os_dep/linux/os_intfs.c
++++ b/driver/os_dep/linux/os_intfs.c
+@@ 修改后的省电默认值 @@
+;
+int rtw_frag_thresh = 2346;
+int rtw_preamble = PREAMBLE_LONG;/* long, short, auto */
+int rtw_scan_mode = 1;/* active, passive */
+/* int smart_ps = 1; */
+#ifdef CONFIG_POWER_SAVING
+	/*
+	 * MStar B862AV3.2M: keep the USB dongle powered at all times.
+	 * The vendor kernel puts the RTL8821CU into IPS (ips_enter ->
+	 * rtw_ips_pwr_down) whenever the link is idle, which tears the USB
+	 * endpoints down and makes every subsequent scan return an empty list
+	 * until the radio is woken again.  Defaulting to active mode keeps the
+	 * device usable for scan/assoc without extra module parameters.
+	 */
+	int rtw_power_mgnt = PS_MODE_ACTIVE;
+	#ifdef CONFIG_IPS_LEVEL_2
+		int rtw_ips_mode = IPS_NONE;
+	#else
+		int rtw_ips_mode = IPS_NONE;
+	#endif /*CONFIG_IPS_LEVEL_2*/
+
+	#ifdef CONFIG_USB_HCI
+		int rtw_lps_level = LPS_NORMAL; /*USB default LPS level*/
+	#else /*SDIO,PCIE*/
+		#if defined(CONFIG_LPS_PG)
+			/*int rtw_lps_level = LPS_PG;*//*FW not support yet*/
+			int rtw_lps_level = LPS_LCLK;
+		#elif defined(CONFIG_LPS_LCLK)
+			int rtw_lps_level = LPS_LCLK;
+		#else
+			int rtw_lps_level = LPS_NORMAL;
+		#endif
+	#endif/*CONFIG_USB_HCI*/
+#else /* !CONFIG_POWER_SAVING */
+	int rtw_power_mgnt = PS_MODE_ACTIVE;
+	int rtw_ips_mode = IPS_NONE;
+	int rtw_lps_level = LPS_NORMAL;
+#endif /* CONFIG_POWER_SAVING */

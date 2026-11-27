@@ -1,0 +1,33 @@
+--- a/driver/include/osdep_service.h
++++ b/driver/include/osdep_service.h
+@@ 原始实现 @@
+ __inline static void flush_signals_thread(void)
+ {
+ #ifdef PLATFORM_LINUX
+-	flush_signals(current);
++	/* 见下方说明：设备 SP_EL0 语义与编译树不一致，此调用必须去掉 */
+ #endif
+ }
+@@ 实际修改后 @@
+__inline static void flush_signals_thread(void)
+{
+#ifdef PLATFORM_LINUX
+	/*
+	 * MStar B862AV3.2M (MSO9385, kernel 4.9.169+):
+	 *
+	 * The device kernel is built with CONFIG_THREAD_INFO_IN_TASK=y, so SP_EL0
+	 * holds a struct task_struct * directly and current == SP_EL0.
+	 * This driver is still compiled against a tree without that option, where
+	 * current expands to current_thread_info()->task, i.e.
+	 *     ldr x?, [SP_EL0, #0x10]
+	 * On the device that reads task_struct+0x10 (a normal member that happens
+	 * to be NULL), and the following signal_pending() dereference faults at
+	 * address 0x8 -- exactly the rtw_cmd_thread+0x340 oops.
+	 *
+	 * Reading current safely needs __builtin_thread_pointer()-style access that
+	 * this toolchain/build tree cannot express, so we simply skip the call.
+	 * flush_signals() only clears pending signals of the calling kernel thread;
+	 * the driver never waits on them, so omitting it changes no behaviour.
+	 */
+#endif
+}

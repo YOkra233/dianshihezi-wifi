@@ -1,0 +1,20 @@
+# 大文件 / 中间产物
+*.bin
+*.img
+*.zip
+*.7z
+*.apk
+build/
+*.o
+*.mod.c
+.tmp_versions/
+*.log.gz
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器的
+.vscode/
+.idea/
